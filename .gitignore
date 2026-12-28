@@ -1,0 +1,9 @@
+src/icono.ico
+*.exe
+*.exe.config
+ajustes.json*
+conexiones.json*
+errores.txt
+posiciones.txt
+logos/
+*.clave
