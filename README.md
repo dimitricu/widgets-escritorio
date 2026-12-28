@@ -2,6 +2,8 @@
 
 Widgets para Windows que se quedan detrás de las ventanas. Un solo programa, sin nada más que instalar.
 
+![Widgets de notificaciones, servidor, páginas y equipos de la casa, con los accesos abajo](imagenes/escritorio.png)
+
 - **Conexiones:** vigila tus páginas web, servidores Linux y equipos de red. Tú creas los widgets desde el panel, sin programar.
 - **Notificaciones:** los avisos de Windows agrupados por programa.
 - **Accesos:** Google Drive (si lo tienes), papelera, bloquear y apagar.
@@ -28,6 +30,12 @@ También puedes descargar el ZIP nuevo y usar `Instalar.cmd` otra vez.
 ## Usarlo
 
 El panel se abre solo la primera vez. Después, haz clic en el icono de cuadros junto al reloj o clic derecho en un widget. Ahí activas, ordenas y anclas los widgets, y cambias el tamaño y los colores.
+
+![El panel de los widgets y la ventana para configurar una conexión](imagenes/panel.png)
+
+Hay siete colores de fondo y siete de detalle para combinar:
+
+![Los mismos widgets en cobre, azul, verde y grafito](imagenes/colores.png)
 
 **Tu primer widget:** panel, **Conexiones**, **Agregar conexión**.
 
@@ -70,6 +78,8 @@ Si modificas el código, pon `Repo = null` en `src/Edicion.cs`: el botón de act
 `Construir()` llena el widget, `Iniciar()` y `Detener()` abren y cierran sus datos, `Tic()` corre cada segundo y `Resume()` pone el texto que se ve al contraerlo. Las piezas comunes (textos, medidores, colores) están en `src/Base.cs`.
 
 Las fallas quedan anotadas en `errores.txt`, en la carpeta donde se instaló.
+
+Las imágenes de esta guía usan datos inventados.
 
 ## Licencia
 
