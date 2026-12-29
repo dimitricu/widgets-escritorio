@@ -99,7 +99,7 @@ class Fila {  // una linea del widget: las conexiones con el mismo grupo van jun
     public static List<Fila> Junta(IEnumerable<Sitio> l) { var r = new List<Fila>(); foreach (var s in l) { var f = r.Find(q => q.N == s.G); if (f == null) r.Add(f = new Fila { N = s.G }); f.P.Add(s); } return r; }
     public FrameworkElement Crea(string nombre, string abre, FrameworkElement icono) {
         var p = new DockPanel { Margin = new Thickness(0, 2, 0, 2), Background = Brushes.Transparent }; if (icono != null) { icono.Margin = new Thickness(0, 0, 8, 0); icono.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(icono); }
-        var n = T.Txt(nombre, 12, T.Suave); n.Margin = new Thickness(0, 0, 10, 0); V = T.Txt("Revisando", 12, T.Suave); V.HorizontalAlignment = HorizontalAlignment.Right; p.Children.Add(n); p.Children.Add(V); if (abre != null) T.Clic(p, () => Process.Start(abre)); return p; }
+        var n = T.Txt(T.May(nombre), 12, T.Suave); n.Margin = new Thickness(0, 0, 10, 0); V = T.Txt("Revisando", 12, T.Suave); V.HorizontalAlignment = HorizontalAlignment.Right; p.Children.Add(n); p.Children.Add(V); if (abre != null) T.Clic(p, () => Process.Start(abre)); return p; }
     public void Pon(string t, Brush c, string a) { V.Text = t; V.Foreground = c; V.ToolTip = a; }
     public void Resume() {
         var mal = P.Where(p => p.Color == T.Rojo).ToList(); var duda = P.FirstOrDefault(p => p.Color == T.Ambar); int bien = P.Count(p => p.Color == T.Verde); string t; Brush c;
@@ -129,9 +129,9 @@ class Vigia {  // revisa cada minuto las paginas y equipos de un widget
 
 class Propio : Modulo {  // widget creado desde el panel de Conexiones
     class Maquina { public Conexion X; public LecturaSsh Ssh; public J D; public DateTime Llego; public Fila F, Cont; public Grid Med; public Medidor Cpu, Mem, Disco; public bool Viva { get { return D != null && (DateTime.Now - Llego).TotalSeconds < 45; } } }
-    List<Maquina> maq = new List<Maquina>(); List<Fila> filas = new List<Fila>(); Vigia vigia; DateTime inicio; int cuenta; readonly string widget;
+    List<Maquina> maq = new List<Maquina>(); List<Fila> filas = new List<Fila>(); Vigia vigia; DateTime inicio; int cuenta; readonly string widget; Sincronia sinc;
     public static string IdDe(string w) { return "cx-" + w; }
-    public Propio(string w) { widget = w; Id = IdDe(w); Nombre = w; Recarga(); }
+    public Propio(string w) { widget = w; Id = IdDe(w); Nombre = w; Kanji = "監視"; Recarga(); }
     public override void Recarga() { var l = Conexion.Lista.Where(c => c.Widget == widget).ToList(); maq = l.Where(c => c.Tipo == "servidor").Select(c => new Maquina { X = c }).ToList(); vigia = new Vigia(Id, l, Vista); }
     protected override UIElement Logo() { var c = Conexion.Lista.Find(q => q.Widget == widget); if (c == null) return null; var d = c.Dibujo(20, T.Acento); d.VerticalAlignment = VerticalAlignment.Center; return d; }
     protected override void Construir() {
@@ -139,14 +139,17 @@ class Propio : Modulo {  // widget creado desde el panel de Conexiones
             m.F = new Fila(); var f = m.F.Crea(m.X.Nombre, null, m.X.Dibujo(14, T.Suave)); f.Margin = new Thickness(0, 2, 0, 5); Cuerpo.Children.Add(f);
             m.Med = Medidor.Fila(m.Cpu = new Medidor("CPU", false), m.Mem = new Medidor("RAM", false), m.Disco = new Medidor("Disco", false)); m.Med.Margin = new Thickness(0, 0, 0, 7); m.Med.Visibility = Visibility.Collapsed; Cuerpo.Children.Add(m.Med);
             m.Cont = new Fila(); var c = m.Cont.Crea("Contenedores", null, null); c.Margin = new Thickness(0, 0, 0, 7); c.Visibility = Visibility.Collapsed; Cuerpo.Children.Add(c); }
-        filas = Fila.Junta(vigia.S); if (filas.Count == 0) return; var s = new StackPanel();
+        filas = Fila.Junta(vigia.S); sinc = null; if (filas.Count == 0) return; if (T.Eva) Cuerpo.Children.Insert(0, sinc = new Sincronia()); var s = new StackPanel();
         foreach (var f in filas) { var x = (Sitio)f.P[0]; s.Children.Add(f.Crea(f.N, x.Abre, x.X.Dibujo(14, T.Suave))); }
-        Cuerpo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 5, 10, 6), Child = s }); }
+        Cuerpo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = T.R(10), Padding = new Thickness(10, 5, 10, 6), Child = s }); }
     public override void Iniciar() {
         inicio = DateTime.Now;
         foreach (var x in maq) { var m = x; m.Ssh = m.X.Lectura(l => App.EnVentana(this, () => { m.Llego = DateTime.Now; if (l == null) return; try { m.D = J.Lee(l); } catch (FormatException) { return; } if (!App.Pausa) Vista(); })); } }
     public override void Detener() { vigia.Para(); foreach (var m in maq) { if (m.Ssh != null) m.Ssh.Para(); m.Ssh = null; } }
-    public override void Tic() { if (vigia.S.Length > 0 || maq.Any(m => m.X.Publica)) vigia.Tic(); if (++cuenta % 5 == 0) Vista(); }
+    public override Sincronia Ondas { get { return sinc; } }
+    public override void Tic() { if (vigia.S.Length > 0 || maq.Any(m => m.X.Publica)) vigia.Tic(); if (sinc != null) sinc.Avanza(); if (++cuenta % 5 == 0) Vista(); }
+    public override IEnumerable<Tronco> Enlaces() {
+        yield return new Tronco { N = Nombre, L = maq.Select(m => new Enlace { Corto = m.X.Nombre, Ayuda = m.X.Nombre + "\n" + m.F.V.Text, E = m.F.V.Foreground == T.Rojo ? Enlace.Caido : m.F.V.Foreground == T.Ambar ? Enlace.Aviso : m.F.V.Foreground == T.Verde ? Enlace.Bien : Enlace.Nada }).Concat(vigia.S.Select(Enlace.De)).ToList() }; }
     public override void Repinta() { Vista(); }
     void Vista() {
         if (!Vivo) return; int mal = 0, aviso = 0, espera = 0; bool sinRed = vigia.Visto && !vigia.Internet;
@@ -158,6 +161,6 @@ class Propio : Modulo {  // widget creado desde el panel de Conexiones
             m.Cont.Pon(malos.Count > 0 ? "Falla: " + string.Join(" y ", malos) : activos + (activos == 1 ? " activo" : " activos"), malos.Count > 0 ? T.Rojo : T.Verde, quietos.Count > 0 ? "Detenidos: " + string.Join(", ", quietos) : null);
             string a = d["mem"].N >= 92 ? "Poca memoria" : d["disco"].N >= 90 ? "Disco casi lleno" : null, ay = "Encendido desde hace " + T.Tiempo(d["encendido"].N) + (d["reinicio"].Si ? "\nHay actualizaciones que esperan un reinicio" : "");
             if (malos.Count > 0) { mal++; m.F.Pon("Con fallas", T.Rojo, ay); } else if (a != null) { aviso++; m.F.Pon(a, T.Ambar, ay); } else m.F.Pon("Estable", T.Verde, ay); }
-        foreach (var s in vigia.S) { s.Estado(sinRed); if (s.Color == T.Rojo) mal++; else if (s.Color == T.Ambar) aviso++; else if (s.Ok == null) espera++; } foreach (var f in filas) f.Resume();
+        foreach (var s in vigia.S) { s.Estado(sinRed); if (s.Color == T.Rojo) mal++; else if (s.Color == T.Ambar) aviso++; else if (s.Ok == null) espera++; } foreach (var f in filas) f.Resume(); if (sinc != null) sinc.Pon(vigia.S); Emergencia(mal == 0 ? null : string.Join(" y ", maq.Where(m => m.F.V.Foreground == T.Rojo).Select(m => m.X.Nombre + ": " + m.F.V.Text.ToLower()).Concat(vigia.S.Where(s => s.Color == T.Rojo).Select(s => s.Quien + s.Falla)).Take(2)) + (mal > 2 ? " y " + (mal - 2) + " más" : ""));
         if (mal > 0) Resume(mal == 1 ? "1 falla" : mal + " fallas", T.Rojo); else if (sinRed && (vigia.S.Any(s => s.X.Publica) || maq.Any(m => m.X.Publica))) Resume("Sin internet", T.Ambar); else if (aviso > 0) Resume("Con avisos", T.Ambar); else if (espera > 0) Resume("Revisando", T.Suave); else Resume("Todo bien", T.Verde); }
 }

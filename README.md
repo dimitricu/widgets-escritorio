@@ -6,6 +6,9 @@ Widgets para Windows que se quedan detrás de las ventanas. Un solo programa, si
 
 - **Conexiones:** vigila tus páginas web, servidores Linux y equipos de red. Tú creas los widgets desde el panel, sin programar.
 - **Notificaciones:** los avisos de Windows agrupados por programa.
+- **Cronómetro:** con cuenta atrás y aviso de Windows al terminar.
+- **Sinapsis:** un mapa con una fila por widget y una placa por cada cosa que vigilas; las que fallan parpadean en rojo.
+- **Tema Evangelion (opcional):** índice de sincronización de tus servicios y alarma de emergencia cuando algo falla. Se cambia en el panel, en **Tema**.
 - **Accesos:** Google Drive (si lo tienes), papelera, bloquear y apagar.
 - **Organizador del escritorio (opcional):** coloca los archivos nuevos junto a los widgets y aparta los iconos que queden tapados. Solo mueve iconos, nunca toca los archivos. Viene apagado.
 
@@ -52,6 +55,20 @@ Usa **Probar** antes de guardar. En el servidor no se instala nada: solo necesit
 ## Privacidad
 
 No hay cuentas ni estadísticas. El programa solo se conecta a lo que agregues, a una página de prueba de Microsoft para saber si hay internet y a GitHub para buscar versiones nuevas. De las llaves SSH guarda la ruta, nunca la llave. No subas a internet tu `conexiones.json`: tiene tus direcciones.
+
+## Tema Evangelion
+
+En el panel, elige **Tema** y luego **Evangelion**. Tus colores quedan guardados para cuando vuelvas a **Clásico**.
+
+![Los widgets con el tema Evangelion: notificaciones, cronómetro, servidor, páginas y sinapsis](imagenes/evangelion.png)
+
+- **Índice de sincronización:** qué tan rápido responden tus páginas y equipos. Contestar en menos de 0,3 segundos vale 100, a partir de 2 segundos vale 60 y una falla vale 0. Hay una onda por servicio: van juntas si todos responden parecido y se separan si alguno tarda.
+- **Alarma:** si algo falla, el aviso tapa la parte de arriba de ese widget con el motivo. No cambia de tamaño ni mueve a los demás.
+- **Si falta espacio en la columna,** las ondas se esconden solas y vuelven cuando caben.
+
+![La alarma de emergencia en un widget de páginas y en el cronómetro](imagenes/evangelion-alarma.png)
+
+Es un homenaje de aficionado, sin relación con los dueños de Evangelion. Se inspira en [EVA-UI](https://www.ff.bio/ui/evangelion); todo está dibujado por código, sin imágenes de la serie.
 
 ## Hacer un widget a la medida
 

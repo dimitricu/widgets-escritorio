@@ -3,8 +3,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.Windows; using System.Windows.Controls; using System.Windows.Input; using System.Windows.Interop; using System.Windows.Media; using System.Windows.Media.Imaging; using System.Windows.Threading;
 
 abstract class Modulo {  // un widget: heredar de aqui, llenar Construir y anotarlo en Edicion.cs
-    public string Id, Nombre; public Window V; public bool Vivo; public Point Lugar;
-    protected StackPanel Cuerpo, Botones; protected TextBlock Titulo; protected Border Marco; TextBlock flecha, resumen;
+    public string Id, Nombre, Kanji = ""; public Window V; public bool Vivo; public Point Lugar;
+    protected StackPanel Cuerpo, Botones; protected TextBlock Titulo; protected Border Marco; TextBlock flecha, resumen, kanji; Alarma alarma; string motivo;
     protected virtual UIElement Logo() { return null; }
     protected abstract void Construir();
     public virtual void Iniciar() { }      // empieza a leer datos
@@ -12,30 +12,43 @@ abstract class Modulo {  // un widget: heredar de aqui, llenar Construir y anota
     public virtual void Repinta() { }      // vuelve a poner los datos tras cambiar de color o tamano
     public virtual void Recarga() { }      // vuelve a leer sus conexiones tras cambiarlas en el panel
     public virtual void Tic() { }          // cada segundo
+    public virtual IEnumerable<Tronco> Enlaces() { return new Tronco[0]; }  // lo que muestra en el widget Sinapsis
+    public virtual Sincronia Ondas { get { return null; } }  // las ondas se pliegan si la columna se queda sin espacio
+    public bool EnAlarma { get { return motivo != null; } }
     public virtual bool Mostrar { get { return true; } }
     public virtual bool Abajo { get { return false; } }  // al final de su columna, se pega al borde de abajo
     public bool Contraido { get { return App.A.Contraidos.Contains(Id); } }
 
     public void Crear() {
         V = new Window { Title = Nombre, Width = App.Ancho, SizeToContent = SizeToContent.Height, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false, ShowActivated = false, FontFamily = T.Letra, Foreground = T.Texto, UseLayoutRounding = true, WindowStartupLocation = WindowStartupLocation.Manual, Left = -9000, Top = 0 };
+            ShowInTaskbar = false, ShowActivated = false, FontFamily = T.Letra, FontStretch = T.Estira, Foreground = T.Texto, UseLayoutRounding = true, WindowStartupLocation = WindowStartupLocation.Manual, Left = -9000, Top = 0 };
         TextOptions.SetTextFormattingMode(V, TextFormattingMode.Display);
         var cab = new DockPanel { Background = Brushes.Transparent }; Botones = T.Al(new StackPanel { Orientation = Orientation.Horizontal }, Dock.Right);
         flecha = T.Ico(0xE70E, 10, T.Suave); flecha.Padding = new Thickness(8, 6, 0, 6); T.Clic(flecha, () => { if (!App.A.Contraidos.Remove(Id)) App.A.Contraidos.Add(Id); Pliega(); App.A.Guarda(); });
         Botones.Children.Add(flecha); cab.Children.Add(Botones);
         var l = Logo(); if (l != null) { ((FrameworkElement)l).Margin = new Thickness(0, 0, 8, 0); cab.Children.Add(l); }
-        Titulo = T.Txt(Nombre, 15, T.Texto, true); Titulo.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(Titulo);
+        Titulo = T.Txt(T.May(Nombre), 15, T.Eva ? T.Acento : T.Texto, true); Titulo.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(Titulo); kanji = null; alarma = null;
+        if (T.Eva && Kanji != "") { kanji = T.Txt(Kanji, 12, T.Borde, true); kanji.FontFamily = Dib.Kanji; kanji.Margin = new Thickness(9, 1, 0, 0); kanji.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(kanji); }
         resumen = T.Txt("", 12, T.Suave); resumen.HorizontalAlignment = HorizontalAlignment.Right; resumen.VerticalAlignment = VerticalAlignment.Center; resumen.Margin = new Thickness(10, 1, 0, 0); cab.Children.Add(resumen);
         Cuerpo = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; var todo = new StackPanel(); todo.Children.Add(cab); todo.Children.Add(Cuerpo);
-        Marco = new Border { Background = T.Fondo, CornerRadius = new CornerRadius(16), BorderBrush = T.Borde, BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 12), Child = todo };
-        V.Content = Marco; Construir(); Pliega(); if (App.Zoom != 1) { Tamano.Aplica(Marco); Marco.LayoutUpdated += (s, e) => { if (Vivo) Tamano.Aplica(Marco); }; }  // tambien a lo que se agregue despues
+        Marco = new Border { Background = T.Fondo, CornerRadius = T.R(16), BorderBrush = T.Borde, BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 12), Child = todo };
+        if (T.Eva) {  // la alarma tapa la parte de arriba, sin ocupar sitio: asi nada se mueve. Los clics la atraviesan
+            var capas = new Grid(); Marco.Child = capas; capas.Children.Add(todo); capas.Children.Add(alarma = new Alarma { Height = 0, Margin = new Thickness(-14, -10, -14, -12), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed }); Marco.SizeChanged += (s, e) => Cubre(); }
+        V.Content = Marco; Construir(); Alerta(); Pliega(); if (App.Zoom != 1) { Tamano.Aplica(Marco); Marco.LayoutUpdated += (s, e) => { if (Vivo) Tamano.Aplica(Marco); }; }  // tambien a lo que se agregue despues
         V.SourceInitialized += (s, e) => { var h = new WindowInteropHelper(V).Handle; W32.SetWindowLong(h, -20, W32.GetWindowLong(h, -20) | 0x80); HwndSource.FromHwnd(h).AddHook(AlFondo); };  // fuera de Alt+Tab
         V.SizeChanged += (s, e) => App.Pide(); V.MouseLeftButtonDown += (s, e) => App.Arrastra(this);
         V.MouseRightButtonUp += (s, e) => { e.Handled = true; App.Seguro("panel", App.AbrePanel); }; }
     IntPtr AlFondo(IntPtr h, int m, IntPtr w, IntPtr l, ref bool hecho) {  // siempre detras de las demas ventanas
         if (m == 0x46 && !App.Captura) { var p = (W32.WP)Marshal.PtrToStructure(l, typeof(W32.WP)); if ((p.flags & 4) == 0) { p.tras = new IntPtr(1); Marshal.StructureToPtr(p, l, false); } } return IntPtr.Zero; }
-    public void Pliega() { bool c = Contraido; Cuerpo.Visibility = c ? Visibility.Collapsed : Visibility.Visible; resumen.Visibility = c ? Visibility.Visible : Visibility.Collapsed; flecha.Text = ((char)(c ? 0xE70D : 0xE70E)).ToString(); flecha.ToolTip = c ? "Expandir" : "Contraer"; }
+    public void Pliega() { bool c = Contraido; Cuerpo.Visibility = c ? Visibility.Collapsed : Visibility.Visible; resumen.Visibility = c ? Visibility.Visible : Visibility.Collapsed; if (kanji != null) kanji.Visibility = c ? Visibility.Collapsed : Visibility.Visible; flecha.Text = ((char)(c ? 0xE70D : 0xE70E)).ToString(); flecha.ToolTip = c ? "Expandir" : "Contraer"; }
     protected void Resume(string t, Brush c) { resumen.Text = t; resumen.Foreground = c; }  // lo que se lee con el widget contraido
+    protected void Emergencia(string t) { if (t == motivo) return; motivo = t; Alerta(); }  // con el tema Evangelion enciende la alarma; null la apaga
+    void Alerta() { if (alarma == null) return; bool si = motivo != null; alarma.Visibility = si ? Visibility.Visible : Visibility.Collapsed; if (si) { alarma.Pon(motivo, Nombre); Cubre(); } Marco.BorderBrush = si ? T.Rojo : T.Borde; Titulo.Foreground = si ? T.Rojo : T.Acento; }
+    public void Parpadea() { if (alarma != null && motivo != null) { Cubre(); alarma.Parpadea(); } }
+    protected virtual FrameworkElement Tope { get { return Cuerpo; } }  // lo primero que la alarma deja a la vista
+    void Cubre() {
+        if (alarma == null || motivo == null || !Marco.IsLoaded || Marco.ActualHeight < 10) return; double b = Marco.BorderThickness.Top, todo = Marco.ActualHeight - 2 * b, h = todo; var t = Tope;
+        if (!Contraido && t != null && t.IsVisible) h = Math.Min(todo, Math.Floor(t.TranslatePoint(new Point(0, 0), Marco).Y - b - 3 * App.Zoom)); if (h > 0 && alarma.Height != h) alarma.Height = h; }
 }
 
 static class App {
@@ -98,7 +111,7 @@ static class App {
         cuenta++; if (!Captura && icono.cb != 0) Seguro("actualizar", Actualizar.Tic); var p = Pantalla(); if (cuenta % 2 == 0) Pausa = W32.PantallaCompleta(p.Todo) && !Captura;
         if (cuenta % 5 == 0 && (p.Util.L != utilAntes.L || p.Util.T != utilAntes.T || p.Util.R != utilAntes.R || p.Util.B != utilAntes.B)) Pide();
         if (Pausa) return;  // con un juego o video encima no se redibuja nada
-        foreach (var m in Mods) if (m.Vivo) { Seguro(m.Id, m.Tic); if (m.Mostrar != m.V.IsVisible) { if (m.Mostrar) m.V.Show(); else m.V.Hide(); Pide(); } } }
+        foreach (var m in Mods) if (m.Vivo) { Seguro(m.Id, m.Tic); m.Parpadea(); if (m.Mostrar != m.V.IsVisible) { if (m.Mostrar) m.V.Show(); else m.V.Hide(); Pide(); } } }
 
     // ---- Acomodo ----
     static W32.MI Pantalla() { var l = W32.Pantallas(); if (l.Count == 0) return new W32.MI { Todo = new RC { R = 1920, B = 1080 }, Util = new RC { R = 1920, B = 1080 } }; return l[A.Pantalla >= 0 && A.Pantalla < l.Count ? A.Pantalla : 0]; }
@@ -117,6 +130,9 @@ static class App {
             Pon(m, Math.Max(z.Left, Math.Min(p.X, z.Right - Ancho)), Math.Max(z.Top, Math.Min(p.Y, Math.Max(z.Top, z.Bottom - m.V.ActualHeight)))); }
         else {
             var cols = Usadas().Select(c => c.Select(Mod).Where(Visto).ToList()).ToList();
+            if (A.Eva) foreach (var c in cols) {  // una alarma ocupa espacio: antes de mover widgets se esconden las ondas de los que estan bien
+                Func<Modulo, bool> tiene = m => m.Ondas != null && !m.Contraido; double falta = c.Sum(m => m.V.ActualHeight + Hueco + (tiene(m) && m.Ondas.Plegada ? m.Ondas.Alto : 0)) - Hueco - (z.Height - 2 * Hueco);
+                foreach (var m in c.Where(tiene).Reverse().OrderBy(m => m.EnAlarma)) { double alto = m.Ondas.Alto; bool si = falta > 0 && alto > 0; m.Ondas.Plegada = si; if (si) falta -= alto; } }
             for (int k = 0; k < cols.Count; k++) {  // lo que no cabe en una columna pasa a la siguiente
                 double alto = 0; int n = 0; while (n < cols[k].Count && (n == 0 || alto + cols[k][n].V.ActualHeight <= z.Height - 2 * Hueco)) alto += cols[k][n++].V.ActualHeight + Hueco;
                 if (n < cols[k].Count) { if (k + 1 == cols.Count) cols.Add(new List<Modulo>()); cols[k + 1].AddRange(cols[k].Skip(n)); cols[k].RemoveRange(n, cols[k].Count - n); }
@@ -150,8 +166,9 @@ static class App {
         Ajusta(); }
     public static void PonTamano(int t) { if (A.Tamano == t) return; A.Tamano = t; Rehace(); }
     public static void PonColores(string f, string a) { if (A.Fondo == f && A.Acento == a) return; A.Fondo = f; A.Acento = a; Pinta(); Rehace(); }
+    public static void PonTema(bool eva) { if (A.Eva == eva) return; A.Eva = eva; Pinta(); Rehace(); }
     static void Pinta() {
-        T.Usa(A.Fondo, A.Acento); var e = new Style(typeof(ToolTip)); e.Setters.Add(new Setter(Control.BackgroundProperty, T.Oscuro)); e.Setters.Add(new Setter(Control.ForegroundProperty, T.Texto)); e.Setters.Add(new Setter(Control.BorderBrushProperty, T.Borde));
+        T.Usa(A.Fondo, A.Acento, A.Eva); var e = new Style(typeof(ToolTip)); e.Setters.Add(new Setter(Control.BackgroundProperty, T.Oscuro)); e.Setters.Add(new Setter(Control.ForegroundProperty, T.Texto)); e.Setters.Add(new Setter(Control.BorderBrushProperty, T.Borde));
         e.Setters.Add(new Setter(Control.FontSizeProperty, 12.0)); e.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 6, 8, 6))); Application.Current.Resources[typeof(ToolTip)] = e; }
     static void Rehace() {  // vuelve a dibujar cada widget sin cortar sus conexiones ni perder sus datos
         foreach (var m in Mods) if (m.Vivo) { var vieja = m.V; Seguro(m.Id, () => { m.Crear(); m.V.Left = vieja.Left; m.V.Top = vieja.Top; m.Repinta(); if (m.Mostrar) m.V.Show(); }); vieja.Close(); } Ajusta(); if (conexiones != null) conexiones.Refresca(); }

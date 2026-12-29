@@ -8,7 +8,7 @@ class Notificaciones : Modulo {
     List<Aviso> avisos = new List<Aviso>(); readonly Dictionary<string, ImageSource> iconos = new Dictionary<string, ImageSource>(); readonly HashSet<string> abiertos = new HashSet<string>();
     UserNotificationListener oyente; bool permiso = true, oculto, leyendo; string firma; int cuenta, minuto = -1; DateTime confirma = DateTime.MinValue, pedida; TextBlock ojo, borrar, detalle; StackPanel lista; ScrollViewer rollo;
     static bool Prueba { get { return App.Simular == "varios" || App.Simular == "vacio" || App.Simular == "permiso"; } }
-    public Notificaciones() { Id = "notificaciones"; Nombre = "Notificaciones"; }
+    public Notificaciones() { Id = "notificaciones"; Nombre = "Notificaciones"; Kanji = "通知"; }
     public override bool Mostrar { get { return avisos.Count > 0 || !permiso; } }  // sin avisos no se ve; sin permiso si, para poder decirlo
     protected override UIElement Logo() { return T.Ico(0xEA8F, 16, T.Acento); }
     protected override void Construir() {
@@ -60,13 +60,13 @@ class Notificaciones : Modulo {
         foreach (var g in avisos.OrderByDescending(a => a.Fecha).GroupBy(a => a.App)) {
             var l = g.ToList(); var a = l[0]; bool abierto = abiertos.Contains(g.Key); var p = new StackPanel(); var cab = new DockPanel(); cab.Children.Add(Equis(l.Select(x => x.Id).ToList(), "Borrar los de " + a.Nombre));
             if (a.Icono != null) { var i = new Image { Source = a.Icono, Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0) }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); cab.Children.Add(i); }
-            else cab.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = T.Acento, Margin = new Thickness(0, 0, 8, 0), Child = new TextBlock { Text = a.Nombre.Substring(0, 1).ToUpper(), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = T.Oscuro, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+            else cab.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = T.R(9), Background = T.Acento, Margin = new Thickness(0, 0, 8, 0), Child = new TextBlock { Text = a.Nombre.Substring(0, 1).ToUpper(), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = T.Oscuro, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
             var nom = T.Txt(l.Count > 1 ? a.Nombre + "  ·  " + l.Count : a.Nombre, 12, T.Suave); nom.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(nom); p.Children.Add(cab);
             foreach (var v in abierto ? l : l.Take(2)) {
                 string app = v.App; var f = new DockPanel { Margin = new Thickness(0, 5, 0, 0), Background = Brushes.Transparent, ToolTip = "Abrir " + v.Nombre }; T.Clic(f, () => Abre(app)); f.Children.Add(Equis(new List<uint> { v.Id }, "Borrar este aviso")); var h = T.Al(T.Txt(Hace(v.Fecha), 11, T.Suave), Dock.Right); h.Margin = new Thickness(8, 2, 0, 0); f.Children.Add(h);
                 var t = new StackPanel(); t.Children.Add(T.Txt(oculto ? "Aviso nuevo" : v.Titulo, 13, T.Texto, true)); if (v.Texto != "" && !oculto) { var x = T.Txt(v.Texto, 12, T.Suave); x.TextWrapping = TextWrapping.Wrap; x.MaxHeight = 34; t.Children.Add(x); } f.Children.Add(t); p.Children.Add(f); }
             if (l.Count > 2) { string k = g.Key; var m = T.Txt(abierto ? "Ver menos" : "Ver " + (l.Count - 2) + " más", 12, T.Acento); m.Margin = new Thickness(0, 6, 0, 0); T.Clic(m, () => { if (!abiertos.Remove(k)) abiertos.Add(k); Vista(); }); p.Children.Add(m); }
-            lista.Children.Add(new Border { Background = T.Oscuro, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 7, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = p }); }
+            lista.Children.Add(new Border { Background = T.Oscuro, CornerRadius = T.R(10), Padding = new Thickness(10, 7, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = p }); }
         if (V != null && Vivo && Mostrar != V.IsVisible) { if (Mostrar) V.Show(); else V.Hide(); App.Pide(); } }
     void Muestras() {
         uint k = 0; Action<string, string, string, int> m = (a, t, x, min) => avisos.Add(new Aviso { Id = ++k, App = a, Nombre = a, Titulo = t, Texto = x, Fecha = DateTime.Now.AddMinutes(-min) });

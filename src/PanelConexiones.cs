@@ -14,7 +14,7 @@ class PanelConexiones : Ventanita {
     void Lista() {
         Limpia("Conexiones", null); var s = new StackPanel();
         foreach (var g in Conexion.Lista.GroupBy(q => q.Widget)) {
-            var t = T.Txt(g.Key, 12, T.Suave); t.Margin = new Thickness(2, 10, 0, 6); s.Children.Add(t); var caja = new StackPanel(); s.Children.Add(new Border { Background = T.Oscuro, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 5, 12, 5), Child = caja });
+            var t = T.Txt(g.Key, 12, T.Suave); t.Margin = new Thickness(2, 10, 0, 6); s.Children.Add(t); var caja = new StackPanel(); s.Children.Add(new Border { Background = T.Oscuro, CornerRadius = T.R(10), Padding = new Thickness(12, 5, 12, 5), Child = caja });
             foreach (var q in g) {
                 var x = q; var f = new DockPanel { Margin = new Thickness(0, 5, 0, 5), Background = Brushes.Transparent, ToolTip = "Cambiar o quitar" }; var i = x.Dibujo(16, T.Suave); i.Margin = new Thickness(0, 0, 10, 0); i.VerticalAlignment = VerticalAlignment.Center; f.Children.Add(i); f.Children.Add(T.Al(T.Ico(0xE70F, 12, T.Tenue), Dock.Right));
                 var l = new StackPanel { Margin = new Thickness(0, 0, 8, 0) }; l.Children.Add(T.Txt(x.Grupo != "" ? x.Grupo + ": " + x.Nombre : x.Nombre, 13, T.Texto)); l.Children.Add(T.Txt(x.Detalle, 11.5, T.Suave)); f.Children.Add(l); T.Clic(f, () => Edita(x)); caja.Children.Add(f); } }
@@ -24,10 +24,10 @@ class PanelConexiones : Ventanita {
     TextBox Campo(string t, string v, Action<string> pon, string ayuda = null) {
         Titulo(t); var x = new TextBox { Text = v, FontSize = 13, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = T.Texto, CaretBrush = T.Texto, SelectionBrush = T.Acento, MaxLength = 400 };
         x.TextChanged += (s, e) => { pon(x.Text); turno++; Avisa(null, null); };
-        todo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 6, 8, 7), Margin = new Thickness(0, 5, 0, 0), Child = x }); if (ayuda != null) x.ToolTip = ayuda; return x; }
+        todo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = T.R(8), Padding = new Thickness(8, 6, 8, 7), Margin = new Thickness(0, 5, 0, 0), Child = x }); if (ayuda != null) x.ToolTip = ayuda; return x; }
     TextBlock letrero;
     void Avisa(string t, Brush b) { aviso = t; color = b; if (letrero == null) return; letrero.Text = t ?? ""; letrero.Foreground = b ?? T.Suave; letrero.Visibility = t == null ? Visibility.Collapsed : Visibility.Visible; }
-    Border Ficha_(UIElement e, bool si, Action a) { var b = new Border { Background = si ? T.Acento : T.Oscuro, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 7), Margin = new Thickness(0, 0, 6, 6), Child = e }; T.Clic(b, () => { a(); turno++; aviso = null; Refresca(); }); return b; }
+    Border Ficha_(UIElement e, bool si, Action a) { var b = new Border { Background = si ? T.Acento : T.Oscuro, CornerRadius = T.R(8), Padding = new Thickness(10, 6, 10, 7), Margin = new Thickness(0, 0, 6, 6), Child = e }; T.Clic(b, () => { a(); turno++; aviso = null; Refresca(); }); return b; }
     TextBlock Letra(string t, bool si) { return T.Txt(t, 12.5, si ? T.Oscuro : T.Suave); }
 
     void Ficha() {

@@ -7,25 +7,25 @@ abstract class Ventanita : Window {  // lo comun de las ventanas del panel
         Title = titulo; Width = ancho; SizeToContent = SizeToContent.Height; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false;
         FontFamily = T.Letra; Foreground = T.Texto; UseLayoutRounding = true; WindowStartupLocation = WindowStartupLocation.Manual; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         var r = App.Cerca(ancho, 500); Left = r.X; Top = r.Y;
-        Content = marco = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 16), Child = todo };
+        Content = marco = new Border { CornerRadius = T.R(16), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 16), Child = todo };
         MouseLeftButtonDown += (s, e) => { try { DragMove(); } catch (InvalidOperationException) { } }; KeyDown += (s, e) => { if (e.Key == Key.Escape) Escape(); }; }
     public abstract void Refresca();
     protected virtual void Escape() { Close(); }
     protected void Limpia(string titulo, Action atras) {
-        todo.Children.Clear(); marco.Background = T.Fondo; marco.BorderBrush = T.Acento; Foreground = T.Texto;
+        todo.Children.Clear(); FontFamily = T.Letra; FontStretch = T.Estira; marco.CornerRadius = T.R(16); marco.Background = T.Fondo; marco.BorderBrush = T.Acento; Foreground = T.Texto;
         var cab = new DockPanel { Background = Brushes.Transparent }; var x = T.Al(T.Ico(0xE8BB, 10, T.Suave), Dock.Right); x.Padding = new Thickness(10, 8, 0, 8); x.ToolTip = "Cerrar"; T.Clic(x, Close); cab.Children.Add(x);
         if (atras != null) { var v = T.Ico(0xE72B, 13, T.Suave); v.Padding = new Thickness(0, 6, 10, 6); v.ToolTip = "Volver"; T.Clic(v, atras); cab.Children.Add(v); }
-        cab.Children.Add(T.Txt(titulo, 17, T.Texto, true)); todo.Children.Add(cab); }
+        cab.Children.Add(T.Txt(T.May(titulo), 17, T.Eva ? T.Acento : T.Texto, true)); todo.Children.Add(cab); }
     protected void Titulo(string t) { var b = T.Txt(t, 12, T.Suave); b.Margin = new Thickness(2, 12, 0, 0); todo.Children.Add(b); }
-    protected StackPanel Caja() { var s = new StackPanel(); todo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 8, 0, 0), Child = s }); return s; }
+    protected StackPanel Caja() { var s = new StackPanel(); todo.Children.Add(new Border { Background = T.Oscuro, CornerRadius = T.R(10), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 8, 0, 0), Child = s }); return s; }
     protected void Opcion(StackPanel s, string t, bool si, Action a) { var f = new DockPanel { Margin = new Thickness(0, 4, 0, 4) }; var i = T.Al(new Interruptor(40, 22), Dock.Right); i.Pon(si, null); T.Clic(i, () => { a(); App.Ajusta(); Refresca(); }); f.Children.Add(i); var n = T.Txt(t, 13, T.Texto); n.VerticalAlignment = VerticalAlignment.Center; f.Children.Add(n); s.Children.Add(f); }
     protected void Colores(string[][] l, string cual, Action<string> a) {
         var s = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 6, 0, 0) };
-        foreach (var c in l) { string h = c[1]; bool si = h == cual; var b = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(2), BorderBrush = si ? T.Texto : Brushes.Transparent, Background = Brushes.Transparent, ToolTip = c[0], Child = new Border { Margin = new Thickness(2), CornerRadius = new CornerRadius(11), Background = T.B(h), BorderBrush = T.Apagado, BorderThickness = new Thickness(1) } }; T.Clic(b, () => { a(h); Refresca(); }); s.Children.Add(b); }
+        foreach (var c in l) { string h = c[1]; bool si = h == cual; var b = new Border { Width = 30, Height = 30, CornerRadius = T.R(15), BorderThickness = new Thickness(2), BorderBrush = si ? T.Texto : Brushes.Transparent, Background = Brushes.Transparent, ToolTip = c[0], Child = new Border { Margin = new Thickness(2), CornerRadius = T.R(11), Background = T.B(h), BorderBrush = T.Apagado, BorderThickness = new Thickness(1) } }; T.Clic(b, () => { a(h); Refresca(); }); s.Children.Add(b); }
         todo.Children.Add(s); }
     protected void Elige(string[] op, int cual, Action<int> a) {
         var g = new Grid { Margin = new Thickness(0, 6, 0, 0) };
-        for (int k = 0; k < op.Length; k++) { int q = k; bool si = k == cual; g.ColumnDefinitions.Add(new ColumnDefinition()); var b = new Border { Background = si ? T.Acento : T.Oscuro, CornerRadius = new CornerRadius(8), Margin = new Thickness(k == 0 ? 0 : 3, 0, k == op.Length - 1 ? 0 : 3, 0), Padding = new Thickness(4, 6, 4, 7), Child = new TextBlock { Text = op[k], FontSize = 12.5, Foreground = si ? T.Oscuro : T.Suave, HorizontalAlignment = HorizontalAlignment.Center } };
+        for (int k = 0; k < op.Length; k++) { int q = k; bool si = k == cual; g.ColumnDefinitions.Add(new ColumnDefinition()); var b = new Border { Background = si ? T.Acento : T.Oscuro, CornerRadius = T.R(8), Margin = new Thickness(k == 0 ? 0 : 3, 0, k == op.Length - 1 ? 0 : 3, 0), Padding = new Thickness(4, 6, 4, 7), Child = new TextBlock { Text = op[k], FontSize = 12.5, Foreground = si ? T.Oscuro : T.Suave, HorizontalAlignment = HorizontalAlignment.Center } };
             Grid.SetColumn(b, k); T.Clic(b, () => { a(q); App.Ajusta(); Refresca(); }); g.Children.Add(b); }
         todo.Children.Add(g); }
 }
@@ -41,7 +41,8 @@ class Panel_ : Ventanita {
             var n = T.Txt(m.Nombre, 13.5, m.Vivo ? T.Texto : T.Tenue); n.VerticalAlignment = VerticalAlignment.Center; f.Children.Add(n); caja.Children.Add(f); }
         var cx = T.Boton_("Conexiones", App.AbreConexiones); cx.ToolTip = "Agregar o cambiar páginas, servidores y equipos"; cx.Margin = new Thickness(0, 8, 0, 0); todo.Children.Add(cx);
         Titulo("Tamaño"); int[] tam = { 100, 115, 130 }; Elige(new[] { "Pequeño", "Mediano", "Grande" }, Array.IndexOf(tam, A.Tamano), k => App.PonTamano(tam[k]));
-        Titulo("Color de fondo"); Colores(T.Fondos, A.Fondo, h => App.PonColores(h, A.Acento)); Titulo("Color de detalle"); Colores(T.Acentos, A.Acento, h => App.PonColores(A.Fondo, h));
+        Titulo("Tema"); Elige(new[] { "Clásico", "Evangelion" }, A.Eva ? 1 : 0, k => App.PonTema(k == 1));
+        if (!A.Eva) { Titulo("Color de fondo"); Colores(T.Fondos, A.Fondo, h => App.PonColores(h, A.Acento)); Titulo("Color de detalle"); Colores(T.Acentos, A.Acento, h => App.PonColores(A.Fondo, h)); }
         Titulo("Anclaje");
         Elige(new[] { "En columnas", "Libre" }, A.Libre ? 1 : 0, k => A.Libre = k == 1);
         if (!A.Libre) { Elige(new[] { "Izquierda", "Derecha" }, A.Derecha ? 1 : 0, k => A.Derecha = k == 1); Elige(new[] { "Arriba", "Abajo" }, A.Arriba ? 0 : 1, k => A.Arriba = k == 0); }

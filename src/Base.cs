@@ -13,21 +13,28 @@ static class T {  // tema: un solo sitio para cambiar los colores
         Acentos = { new[] { "Durazno", Durazno }, new[] { "Amarillo", "#F2D06B" }, new[] { "Verde", "#93D69A" }, new[] { "Celeste", "#84C0F2" }, new[] { "Lila", "#BBA6F5" }, new[] { "Rosa", "#F39DBB" }, new[] { "Blanco", "#ECECEC" } };
     public static Image Imagen(string f, double alto) {
         try { var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelHeight = (int)alto * 2; b.UriSource = new Uri(f); b.EndInit(); b.Freeze(); var i = new Image { Source = b, Height = alto, VerticalAlignment = VerticalAlignment.Center }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); return i; } catch (Exception) { return null; } }
-    public static readonly Brush Verde = B("#8CC66D"), Ambar = B("#F2D06B"), Rojo = B("#FFA28C");  // estados: no cambian con el tema
-    public static Brush Fondo, Borde, Linea, Oscuro, Carril, Boton, BotonSobre, Texto, Suave, Tenue, Acento, Apagado;
+    public static Brush Verde, Ambar, Rojo;  // estados
+    public static bool Eva;  // tema Evangelion: colores, letras y esquinas propios
+    public static CornerRadius R(double r) { return new CornerRadius(Eva ? 0 : r); }
+    public static string May(string t) { return Eva ? t.ToUpper(CultureInfo.InvariantCulture) : t; }
+    public static Brush Fondo, Borde, Linea, Oscuro, Carril, Boton, BotonSobre, Texto, Suave, Tenue, Acento, Apagado, Trazo = Brushes.White;
     static T() { Usa(Cobre, Durazno); }
     static Brush Mezcla(string h, byte con, double k) { var c = B(h).Color; Func<byte, int> m = v => (int)Math.Round(v + (con - v) * k); return B(string.Format("#{0:X2}{1:X2}{2:X2}", m(c.R), m(c.G), m(c.B))); }
-    public static void Usa(string f, string a) {  // del color de fondo salen los demas tonos; el cobre usa los suyos, elegidos a mano
+    public static void Usa(string f, string a, bool eva = false) {
+        Eva = eva; Verde = B(eva ? "#4DF0A0" : "#8CC66D"); Ambar = B(eva ? "#FFC52E" : "#F2D06B"); Rojo = B(eva ? "#FF3B2C" : "#FFA28C"); Trazo = eva ? B("#FF8A1F") : Brushes.White; Letra = eva ? LetraEva : LetraNormal; Estira = eva ? FontStretches.SemiCondensed : FontStretches.Normal;
+        if (!eva) { Clasico(f, a); return; }
+        Fondo = B("#0B0607"); Borde = B("#8A4B12"); Linea = B("#2C160C"); Oscuro = B("#160A07"); Carril = B("#33190D"); Boton = B("#2E1609"); BotonSobre = B("#54290E"); Texto = B("#F6ECE0"); Suave = B("#D9A77C"); Tenue = B("#8C6B50"); Acento = B("#FF8A1F"); Apagado = B("#4A2F1E"); }
+    static void Clasico(string f, string a) {  // del color de fondo salen los demas tonos; el cobre usa los suyos, elegidos a mano
         bool c = f == Cobre; Fondo = B(f); Acento = B(a); Borde = c ? B("#705542") : Mezcla(f, 255, 0.15); Linea = c ? B("#62473A") : Mezcla(f, 255, 0.07); Oscuro = c ? B("#36251A") : Mezcla(f, 0, 0.37); Carril = c ? B("#725643") : Mezcla(f, 255, 0.17);
         Boton = c ? B("#6B503D") : Mezcla(f, 255, 0.12); BotonSobre = c ? B("#7E624E") : Mezcla(f, 255, 0.21); Texto = c ? B("#F8EDE3") : Mezcla(f, 255, 0.93); Suave = c ? B("#DCC3AC") : Mezcla(f, 255, 0.7); Tenue = c ? B("#A68B76") : Mezcla(f, 255, 0.45); Apagado = c ? B("#836753") : Mezcla(f, 255, 0.24); }
-    public static readonly FontFamily Letra = new FontFamily("Segoe UI"), Iconos = new FontFamily("Segoe MDL2 Assets");
+    public static FontFamily Letra; public static FontStretch Estira; static readonly FontFamily LetraNormal = new FontFamily("Segoe UI"), LetraEva = new FontFamily("Bahnschrift, Segoe UI"); public static readonly FontFamily Iconos = new FontFamily("Segoe MDL2 Assets");
     public static TextBlock Txt(string t, double tam, Brush c, bool semi = false) {
         var b = new TextBlock { Text = t, FontSize = tam, Foreground = c, TextTrimming = TextTrimming.CharacterEllipsis }; if (semi) b.FontWeight = FontWeights.SemiBold; return b; }
     public static TextBlock Ico(int codigo, double tam, Brush c) { return new TextBlock { Text = ((char)codigo).ToString(), FontFamily = Iconos, FontSize = tam, Foreground = c, VerticalAlignment = VerticalAlignment.Center }; }
     public static T1 Al<T1>(T1 e, Dock d) where T1 : UIElement { DockPanel.SetDock(e, d); return e; }
     public static void Clic(FrameworkElement e, Action a) { e.Cursor = Cursors.Hand; e.MouseLeftButtonDown += (s, x) => { x.Handled = true; App.Seguro("clic", a); }; }
     public static Border Boton_(string t, Action a) {
-        var b = new Border { Background = Boton, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 8), Child = new TextBlock { Text = t, FontSize = 13, Foreground = Texto, HorizontalAlignment = HorizontalAlignment.Center } };
+        var b = new Border { Background = Boton, CornerRadius = T.R(8), Padding = new Thickness(10, 7, 10, 8), Child = new TextBlock { Text = t, FontSize = 13, Foreground = Texto, HorizontalAlignment = HorizontalAlignment.Center } };
         b.MouseEnter += (s, e) => b.Background = BotonSobre; b.MouseLeave += (s, e) => b.Background = Boton; Clic(b, a); return b; }
     public static string Tiempo(double s) {
         if (s < 60) return "menos de 1 min"; if (s < 3600) return Math.Floor(s / 60) + " min";
@@ -54,21 +61,23 @@ static class Tamano {  // agranda cada pieza a pixeles enteros; estirar la venta
 }
 
 class Interruptor : Border {
-    readonly System.Windows.Shapes.Ellipse p; readonly double m;
+    readonly Border p; readonly double m;
     public Interruptor(double ancho, double alto) {
-        m = alto * 0.13; Width = ancho; Height = alto; CornerRadius = new CornerRadius(alto / 2); VerticalAlignment = VerticalAlignment.Center; Cursor = Cursors.Hand;
-        Child = p = new System.Windows.Shapes.Ellipse { Width = alto - 2 * m, Height = alto - 2 * m, Fill = T.Texto, Margin = new Thickness(m, 0, m, 0) }; Pon(false, null); }
+        m = alto * 0.13; Width = ancho; Height = alto; CornerRadius = T.R(alto / 2); VerticalAlignment = VerticalAlignment.Center; Cursor = Cursors.Hand;
+        Child = p = new Border { Width = alto - 2 * m, Height = alto - 2 * m, CornerRadius = T.R(alto / 2 - m), Background = T.Texto, Margin = new Thickness(m, 0, m, 0) }; Pon(false, null); }
     public void Pon(bool si, Brush color) { Background = color ?? (si ? T.Acento : T.Apagado); p.HorizontalAlignment = si ? HorizontalAlignment.Right : HorizontalAlignment.Left; }
 }
 
 class Medidor : StackPanel {  // nombre, valor y barra
+    static readonly Brush Cortes = Corta();  // tema Evangelion: la barra sale en bloques
+    static Brush Corta() { var b = new DrawingBrush(new GeometryDrawing(T.B("#0B0607"), null, new RectangleGeometry(new Rect(4, 0, 2, 8)))) { TileMode = TileMode.Tile, Viewbox = new Rect(0, 0, 6, 8), ViewboxUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, 6, 8), ViewportUnits = BrushMappingMode.Absolute }; b.Freeze(); return b; }
     readonly TextBlock v; readonly ColumnDefinition a = new ColumnDefinition(), b = new ColumnDefinition(); readonly Border lleno;
     public Medidor(string nombre, bool grande) {
         v = T.Txt("", grande ? 16 : 12, T.Texto); var n = T.Txt(nombre, 12, T.Suave);
         if (grande) { v.Margin = new Thickness(0, 1, 0, 5); Children.Add(n); Children.Add(v); }
         else { var d = new DockPanel { Margin = new Thickness(0, 0, 0, 3) }; v.HorizontalAlignment = HorizontalAlignment.Right; d.Children.Add(n); d.Children.Add(v); Children.Add(d); }
         var g = new Grid { Height = grande ? 5 : 4, Background = T.Carril }; g.ColumnDefinitions.Add(a); g.ColumnDefinitions.Add(b);
-        lleno = new Border(); g.Children.Add(lleno); Children.Add(g); Pon(0, ""); }
+        lleno = new Border(); g.Children.Add(lleno); if (T.Eva) { g.Height = grande ? 9 : 8; var c = new Border { Background = Cortes }; Grid.SetColumnSpan(c, 2); g.Children.Add(c); } Children.Add(g); Pon(0, ""); }
     public void Pon(double pct, string txt) {
         v.Text = txt; pct = Math.Max(0, Math.Min(100, pct)); a.Width = new GridLength(pct, GridUnitType.Star); b.Width = new GridLength(100 - pct, GridUnitType.Star);
         lleno.Background = pct >= 90 ? T.Rojo : pct >= 75 ? T.Ambar : T.Acento; }
@@ -116,7 +125,7 @@ class J {  // lector y escritor de JSON minimo, para no cargar bibliotecas pesad
 }
 
 class Ajustes {
-    public bool Derecha = true, Arriba = true, Libre, Fijo, Organizar; public int Pantalla, Tamano = 115; public string Fondo = T.Cobre, Acento = T.Durazno;
+    public bool Derecha = true, Arriba = true, Libre, Fijo, Organizar, Eva; public int Pantalla, Tamano = 115; public string Fondo = T.Cobre, Acento = T.Durazno;
     static string Color(string s, string otro) { return System.Text.RegularExpressions.Regex.IsMatch(s, "^#[0-9A-Fa-f]{6}$") ? s.ToUpperInvariant() : otro; }
     public List<List<string>> Columnas = new List<List<string>>();
     public HashSet<string> Apagados = new HashSet<string>(), Contraidos = new HashSet<string>();
@@ -127,7 +136,7 @@ class Ajustes {
         ruta = r;
         try {
             var j = J.Lee(File.ReadAllText(ruta));
-            Derecha = j["derecha"].Si; Arriba = j["arriba"].Si; Libre = j["libre"].Si; Fijo = j["fijo"].Si; Organizar = j["organizar"].Si; Pantalla = (int)j["pantalla"].N; if (j["tamano"].N >= 50 && j["tamano"].N <= 200) Tamano = (int)j["tamano"].N; Fondo = Color(j["fondo"].S, Fondo); Acento = Color(j["acento"].S, Acento);
+            Derecha = j["derecha"].Si; Arriba = j["arriba"].Si; Libre = j["libre"].Si; Fijo = j["fijo"].Si; Organizar = j["organizar"].Si; Eva = j["tema"].S == "evangelion"; Pantalla = (int)j["pantalla"].N; if (j["tamano"].N >= 50 && j["tamano"].N <= 200) Tamano = (int)j["tamano"].N; Fondo = Color(j["fondo"].S, Fondo); Acento = Color(j["acento"].S, Acento);
             foreach (var c in j["columnas"].L) { var l = new List<string>(); foreach (var x in c.L) l.Add(x.S); if (l.Count > 0) Columnas.Add(l); }
             foreach (var x in j["apagados"].L) Apagados.Add(x.S); foreach (var x in j["contraidos"].L) Contraidos.Add(x.S);
             foreach (var k in j["puntos"].Claves) Puntos[k] = new Point(j["puntos"][k]["x"].N, j["puntos"][k]["y"].N);
@@ -136,7 +145,7 @@ class Ajustes {
     public string Nota(string k) { object v; return Notas.TryGetValue(k, out v) ? (string)v : ""; }
     public void Guarda() {
         var p = new Dictionary<string, object>(); foreach (var k in Puntos) p[k.Key] = new Dictionary<string, object> { { "x", Math.Round(k.Value.X) }, { "y", Math.Round(k.Value.Y) } };
-        string t = J.Escribe(new Dictionary<string, object> { { "derecha", Derecha }, { "arriba", Arriba }, { "libre", Libre }, { "fijo", Fijo }, { "organizar", Organizar }, { "pantalla", Pantalla }, { "tamano", Tamano }, { "fondo", Fondo }, { "acento", Acento },
+        string t = J.Escribe(new Dictionary<string, object> { { "derecha", Derecha }, { "arriba", Arriba }, { "libre", Libre }, { "fijo", Fijo }, { "organizar", Organizar }, { "pantalla", Pantalla }, { "tamano", Tamano }, { "tema", Eva ? "evangelion" : "clasico" }, { "fondo", Fondo }, { "acento", Acento },
             { "columnas", Columnas }, { "apagados", Apagados }, { "contraidos", Contraidos }, { "puntos", p }, { "notas", Notas } });
         if (t == guardado) return;
         try { File.WriteAllText(ruta + ".nuevo", t); if (File.Exists(ruta)) File.Replace(ruta + ".nuevo", ruta, null); else File.Move(ruta + ".nuevo", ruta); guardado = t; } catch (Exception e) { App.Anota("guardar", e); } }
