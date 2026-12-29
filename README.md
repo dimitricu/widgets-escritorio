@@ -8,7 +8,7 @@ Widgets para Windows que se quedan detrás de las ventanas. Un solo programa, si
 - **Notificaciones:** los avisos de Windows agrupados por programa.
 - **Cronómetro:** con cuenta atrás y aviso de Windows al terminar.
 - **Sinapsis:** un mapa con una fila por widget y una placa por cada cosa que vigilas; las que fallan parpadean en rojo.
-- **Tema Evangelion (opcional):** índice de sincronización de tus servicios y alarma de emergencia cuando algo falla. Se cambia en el panel, en **Tema**.
+- **Temas Evangelion y Moderno (opcionales):** índice de sincronización de tus servicios y alarma de emergencia cuando algo falla. Se cambia en el panel, en **Tema**.
 - **Accesos:** Google Drive (si lo tienes), papelera, bloquear y apagar.
 - **Organizador del escritorio (opcional):** coloca los archivos nuevos junto a los widgets y aparta los iconos que queden tapados. Solo mueve iconos, nunca toca los archivos. Viene apagado.
 
@@ -56,9 +56,9 @@ Usa **Probar** antes de guardar. En el servidor no se instala nada: solo necesit
 
 No hay cuentas ni estadísticas. El programa solo se conecta a lo que agregues, a una página de prueba de Microsoft para saber si hay internet y a GitHub para buscar versiones nuevas. De las llaves SSH guarda la ruta, nunca la llave. No subas a internet tu `conexiones.json`: tiene tus direcciones.
 
-## Tema Evangelion
+## Temas Evangelion y Moderno
 
-En el panel, elige **Tema** y luego **Evangelion**. Tus colores quedan guardados para cuando vuelvas a **Clásico**.
+En el panel, en **Tema**, elige **Evangelion** o **Moderno**. Tus colores quedan guardados para cuando vuelvas a **Clásico**.
 
 ![Los widgets con el tema Evangelion: notificaciones, cronómetro, servidor, páginas y sinapsis](imagenes/evangelion.png)
 
@@ -68,7 +68,15 @@ En el panel, elige **Tema** y luego **Evangelion**. Tus colores quedan guardados
 
 ![La alarma de emergencia en un widget de páginas y en el cronómetro](imagenes/evangelion-alarma.png)
 
-Es un homenaje de aficionado, sin relación con los dueños de Evangelion. Se inspira en [EVA-UI](https://www.ff.bio/ui/evangelion); todo está dibujado por código, sin imágenes de la serie.
+### Moderno
+
+La misma información con otro acabado: carbón y dorado, líneas con brillo, conectores en cápsula y un granulado suave.
+
+![Los widgets con el tema Moderno: notificaciones, cronómetro, servidor, páginas y sinapsis](imagenes/moderno.png)
+
+![La alarma del tema Moderno en un widget de páginas y en el cronómetro](imagenes/moderno-alarma.png)
+
+Los dos temas son un homenaje de aficionado, sin relación con los dueños de Evangelion. Se inspiran en [EVA-UI](https://www.ff.bio/ui/evangelion); todo está dibujado por código, sin imágenes de la serie.
 
 ## Hacer un widget a la medida
 

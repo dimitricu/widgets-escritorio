@@ -98,7 +98,7 @@ class Fila {  // una linea del widget: las conexiones con el mismo grupo van jun
     public string N; public TextBlock V; public List<Parte> P = new List<Parte>();
     public static List<Fila> Junta(IEnumerable<Sitio> l) { var r = new List<Fila>(); foreach (var s in l) { var f = r.Find(q => q.N == s.G); if (f == null) r.Add(f = new Fila { N = s.G }); f.P.Add(s); } return r; }
     public FrameworkElement Crea(string nombre, string abre, FrameworkElement icono) {
-        var p = new DockPanel { Margin = new Thickness(0, 2, 0, 2), Background = Brushes.Transparent }; if (icono != null) { icono.Margin = new Thickness(0, 0, 8, 0); icono.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(icono); }
+        double aire = T.Mod ? 1 : 2; var p = new DockPanel { Margin = new Thickness(0, aire, 0, aire), Background = Brushes.Transparent }; if (icono != null) { icono.Margin = new Thickness(0, 0, 8, 0); icono.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(icono); }
         var n = T.Txt(T.May(nombre), 12, T.Suave); n.Margin = new Thickness(0, 0, 10, 0); V = T.Txt("Revisando", 12, T.Suave); V.HorizontalAlignment = HorizontalAlignment.Right; p.Children.Add(n); p.Children.Add(V); if (abre != null) T.Clic(p, () => Process.Start(abre)); return p; }
     public void Pon(string t, Brush c, string a) { V.Text = t; V.Foreground = c; V.ToolTip = a; }
     public void Resume() {

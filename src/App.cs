@@ -27,14 +27,14 @@ abstract class Modulo {  // un widget: heredar de aqui, llenar Construir y anota
         flecha = T.Ico(0xE70E, 10, T.Suave); flecha.Padding = new Thickness(8, 6, 0, 6); T.Clic(flecha, () => { if (!App.A.Contraidos.Remove(Id)) App.A.Contraidos.Add(Id); Pliega(); App.A.Guarda(); });
         Botones.Children.Add(flecha); cab.Children.Add(Botones);
         var l = Logo(); if (l != null) { ((FrameworkElement)l).Margin = new Thickness(0, 0, 8, 0); cab.Children.Add(l); }
-        Titulo = T.Txt(T.May(Nombre), 15, T.Eva ? T.Acento : T.Texto, true); Titulo.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(Titulo); kanji = null; alarma = null;
-        if (T.Eva && Kanji != "") { kanji = T.Txt(Kanji, 12, T.Borde, true); kanji.FontFamily = Dib.Kanji; kanji.Margin = new Thickness(9, 1, 0, 0); kanji.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(kanji); }
+        Titulo = T.Txt(T.May(Nombre), T.Mod ? 14 : 15, T.Cabeza, true); Titulo.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(Titulo); kanji = null; alarma = null;
+        if (T.Eva && Kanji != "") { kanji = T.Txt(Kanji, 12, T.Mod ? T.Tenue : T.Borde, true); kanji.FontFamily = Dib.Kanji; kanji.Margin = new Thickness(9, 1, 0, 0); kanji.VerticalAlignment = VerticalAlignment.Center; cab.Children.Add(kanji); }
         resumen = T.Txt("", 12, T.Suave); resumen.HorizontalAlignment = HorizontalAlignment.Right; resumen.VerticalAlignment = VerticalAlignment.Center; resumen.Margin = new Thickness(10, 1, 0, 0); cab.Children.Add(resumen);
         Cuerpo = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; var todo = new StackPanel(); todo.Children.Add(cab); todo.Children.Add(Cuerpo);
         Marco = new Border { Background = T.Fondo, CornerRadius = T.R(16), BorderBrush = T.Borde, BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 12), Child = todo };
         if (T.Eva) {  // la alarma tapa la parte de arriba, sin ocupar sitio: asi nada se mueve. Los clics la atraviesan
             var capas = new Grid(); Marco.Child = capas; capas.Children.Add(todo); capas.Children.Add(alarma = new Alarma { Height = 0, Margin = new Thickness(-14, -10, -14, -12), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed }); Marco.SizeChanged += (s, e) => Cubre(); }
-        V.Content = Marco; Construir(); Alerta(); Pliega(); if (App.Zoom != 1) { Tamano.Aplica(Marco); Marco.LayoutUpdated += (s, e) => { if (Vivo) Tamano.Aplica(Marco); }; }  // tambien a lo que se agregue despues
+        V.Content = Marco; Construir(); if (T.Mod && Marco.Background != null) ((Grid)Marco.Child).Children.Add(Grano.Capa(new Thickness(-14, -10, -14, -12))); Alerta(); Pliega(); if (App.Zoom != 1) { Tamano.Aplica(Marco); Marco.LayoutUpdated += (s, e) => { if (Vivo) Tamano.Aplica(Marco); }; }  // tambien a lo que se agregue despues
         V.SourceInitialized += (s, e) => { var h = new WindowInteropHelper(V).Handle; W32.SetWindowLong(h, -20, W32.GetWindowLong(h, -20) | 0x80); HwndSource.FromHwnd(h).AddHook(AlFondo); };  // fuera de Alt+Tab
         V.SizeChanged += (s, e) => App.Pide(); V.MouseLeftButtonDown += (s, e) => App.Arrastra(this);
         V.MouseRightButtonUp += (s, e) => { e.Handled = true; App.Seguro("panel", App.AbrePanel); }; }
@@ -43,7 +43,7 @@ abstract class Modulo {  // un widget: heredar de aqui, llenar Construir y anota
     public void Pliega() { bool c = Contraido; Cuerpo.Visibility = c ? Visibility.Collapsed : Visibility.Visible; resumen.Visibility = c ? Visibility.Visible : Visibility.Collapsed; if (kanji != null) kanji.Visibility = c ? Visibility.Collapsed : Visibility.Visible; flecha.Text = ((char)(c ? 0xE70D : 0xE70E)).ToString(); flecha.ToolTip = c ? "Expandir" : "Contraer"; }
     protected void Resume(string t, Brush c) { resumen.Text = t; resumen.Foreground = c; }  // lo que se lee con el widget contraido
     protected void Emergencia(string t) { if (t == motivo) return; motivo = t; Alerta(); }  // con el tema Evangelion enciende la alarma; null la apaga
-    void Alerta() { if (alarma == null) return; bool si = motivo != null; alarma.Visibility = si ? Visibility.Visible : Visibility.Collapsed; if (si) { alarma.Pon(motivo, Nombre); Cubre(); } Marco.BorderBrush = si ? T.Rojo : T.Borde; Titulo.Foreground = si ? T.Rojo : T.Acento; }
+    void Alerta() { if (alarma == null) return; bool si = motivo != null; alarma.Visibility = si ? Visibility.Visible : Visibility.Collapsed; if (si) { alarma.Pon(motivo, Nombre); Cubre(); } Marco.BorderBrush = si ? T.Rojo : T.Borde; Titulo.Foreground = si ? T.Rojo : T.Cabeza; }
     public void Parpadea() { if (alarma != null && motivo != null) { Cubre(); alarma.Parpadea(); } }
     protected virtual FrameworkElement Tope { get { return Cuerpo; } }  // lo primero que la alarma deja a la vista
     void Cubre() {
@@ -55,7 +55,7 @@ static class App {
     public const double Hueco = 12, Orilla = 20; public static double Zoom { get { return A.Tamano / 100.0; } } public static double Ancho { get { return Math.Round(316 * Zoom); } }
     public static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
     public static string Datos = Dir, Simular = ""; public static bool Captura, Pausa; public static Ajustes A; public static List<Modulo> Mods = new List<Modulo>();
-    public static Dispatcher Hilo; static double escala = 1; static HwndSource oculto; static Panel_ panel; static PanelConexiones conexiones; static int msgBarra, cuenta; static bool pedido; static Modulo mueve; static W32.NID icono; static RC utilAntes; static readonly DateTime arranque = DateTime.Now;
+    public static Dispatcher Hilo; static double escala = 1; public static double Escala { get { return escala; } } static HwndSource oculto; static Panel_ panel; static PanelConexiones conexiones; static int msgBarra, cuenta; static bool pedido; static Modulo mueve; static W32.NID icono; static RC utilAntes; static readonly DateTime arranque = DateTime.Now;
     static IntPtr imagenIcono;
 
     [STAThread] static int Main(string[] a) {
@@ -166,9 +166,9 @@ static class App {
         Ajusta(); }
     public static void PonTamano(int t) { if (A.Tamano == t) return; A.Tamano = t; Rehace(); }
     public static void PonColores(string f, string a) { if (A.Fondo == f && A.Acento == a) return; A.Fondo = f; A.Acento = a; Pinta(); Rehace(); }
-    public static void PonTema(bool eva) { if (A.Eva == eva) return; A.Eva = eva; Pinta(); Rehace(); }
+    public static void PonTema(int t) { if (A.Tema == t) return; A.Tema = t; Pinta(); Rehace(); }
     static void Pinta() {
-        T.Usa(A.Fondo, A.Acento, A.Eva); var e = new Style(typeof(ToolTip)); e.Setters.Add(new Setter(Control.BackgroundProperty, T.Oscuro)); e.Setters.Add(new Setter(Control.ForegroundProperty, T.Texto)); e.Setters.Add(new Setter(Control.BorderBrushProperty, T.Borde));
+        T.Usa(A.Fondo, A.Acento, A.Tema); var e = new Style(typeof(ToolTip)); e.Setters.Add(new Setter(Control.BackgroundProperty, T.Oscuro)); e.Setters.Add(new Setter(Control.ForegroundProperty, T.Texto)); e.Setters.Add(new Setter(Control.BorderBrushProperty, T.Borde));
         e.Setters.Add(new Setter(Control.FontSizeProperty, 12.0)); e.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 6, 8, 6))); Application.Current.Resources[typeof(ToolTip)] = e; }
     static void Rehace() {  // vuelve a dibujar cada widget sin cortar sus conexiones ni perder sus datos
         foreach (var m in Mods) if (m.Vivo) { var vieja = m.V; Seguro(m.Id, () => { m.Crear(); m.V.Left = vieja.Left; m.V.Top = vieja.Top; m.Repinta(); if (m.Mostrar) m.V.Show(); }); vieja.Close(); } Ajusta(); if (conexiones != null) conexiones.Refresca(); }
