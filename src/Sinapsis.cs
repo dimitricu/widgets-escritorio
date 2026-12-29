@@ -14,8 +14,7 @@ class MapaSinapsis : StackPanel {
     public string Motivo; public int Caidos, SinLuz, Datos;
     static readonly Brush Tinta = T.B("#0A0002"); static readonly FontFamily Letra = new FontFamily("Bahnschrift, Segoe UI");
     public MapaSinapsis() { detalle = T.Txt("", 12, T.Suave); Children.Add(detalle); Children.Add(c = new Canvas { Width = Ancho, Margin = new Thickness(0, 7, 0, 0) }); }
-    public void Parpadea() { fase = !fase; foreach (var s in late) s.Item1.Fill = fase ? Oscuro(s.Item2) : s.Item2; foreach (var e in rayos) e.Opacity = fase ? 0.35 : 1; }
-    static Brush Oscuro(SolidColorBrush b) { var k = b.Color; return T.B(string.Format("#{0:X2}{1:X2}{2:X2}", (int)(k.R * 0.6), (int)(k.G * 0.6), (int)(k.B * 0.6))); }
+    public void Parpadea() { fase = !fase; if (late.Count + rayos.Count == 0 || !App.Captura && !Mov.SeVe(c)) return; foreach (var s in late) s.Item1.BeginAnimation(OpacityProperty, Mov.Funde(fase ? 0.5 : 1)); foreach (var e in rayos) e.BeginAnimation(OpacityProperty, Mov.Funde(fase ? 0.3 : 1)); }
     static SolidColorBrush Tono(int e) { return (SolidColorBrush)(e == Enlace.Bien ? T.Verde : e == Enlace.Aviso ? T.Mod ? T.Acento : T.B("#FF8A3D") : e == Enlace.Caido ? T.Rojo : e == Enlace.SinLuz ? T.Ambar : T.Carril); }
     void Pon(UIElement e, double x, double y) { Canvas.SetLeft(e, x); Canvas.SetTop(e, y); c.Children.Add(e); }
     void Raya(double x1, double y1, double x2, double y2, Brush b, double g) { c.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = b, StrokeThickness = g }); }

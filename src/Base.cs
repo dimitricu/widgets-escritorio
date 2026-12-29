@@ -170,6 +170,7 @@ static class W32 {
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string info; public int ver; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string tit; public int nif; public Guid g; public IntPtr bi; }
     [DllImport("user32.dll")] public static extern bool EnumWindows(EP p, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool LockWorkStation();
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int c);

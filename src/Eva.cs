@@ -1,5 +1,5 @@
 // Temas Evangelion (el original y el moderno): digitos de segmentos, ondas de sincronizacion y alarma. Todo se dibuja aqui, sin imagenes.
-using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Media;
+using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Animation;
 
 static class Dib {
     static readonly FontFamily Recta = new FontFamily("Yu Gothic, Yu Gothic UI, MS Gothic"), Mincho = new FontFamily("Yu Mincho, MS Mincho, SimSun, Yu Gothic, MS Gothic"); public static FontFamily Kanji { get { return T.Mod ? Mincho : Recta; } }
@@ -42,27 +42,40 @@ class Digitos : FrameworkElement {  // numeros de siete segmentos; lo que sigue 
 }
 
 class Ondas : FrameworkElement {  // una linea por servicio: juntas si todos responden rapido, separadas si alguno tarda, rota si falla
-    static readonly Brush[] Tonos = { T.B("#FF8A1F"), T.B("#4DF0A0"), T.B("#FFC52E"), T.B("#6FB8FF"), T.B("#F4E9DC"), T.B("#C08CFF") }, Modernos = { T.B("#D5B465"), T.B("#8F9BDC"), T.B("#6FCF97"), T.B("#F4F4F5"), T.B("#5A69C4"), T.B("#FF9A5C") }; double[] nota = new double[0]; double fase;
-    public void Pon(double[] n) { nota = n; InvalidateVisual(); }
-    public void Avanza() { fase += 0.7; InvalidateVisual(); }
+    static readonly Brush[] Tonos = { T.B("#FF8A1F"), T.B("#4DF0A0"), T.B("#FFC52E"), T.B("#6FB8FF"), T.B("#F4E9DC"), T.B("#C08CFF") }, Modernos = { T.B("#D5B465"), T.B("#8F9BDC"), T.B("#6FCF97"), T.B("#F4F4F5"), T.B("#5A69C4"), T.B("#FF9A5C") };
+    // el dibujo se hace una vez, un ciclo mas ancho que el cuadro, y solo se desliza: fluido y casi sin gasto
+    double[] nota = new double[0]; bool rehacer = true, anda; double ancho, alto, ciclo; readonly DrawingGroup tira = new DrawingGroup(); readonly TranslateTransform corre = new TranslateTransform();
+    public Ondas() { ClipToBounds = true; tira.Transform = corre; }
+    public void Pon(double[] n) { if (n.SequenceEqual(nota)) return; nota = n; rehacer = true; InvalidateVisual(); }
+    public void Avanza() { if (App.Captura || Mov.SeVe(this)) Anda(); else Quieta(); }
+    void Anda() { if (anda || ciclo <= 0) return; anda = true; double x = (corre.X % ciclo + ciclo) % ciclo; corre.BeginAnimation(TranslateTransform.XProperty, Mov.Ritmo(new DoubleAnimation(x, x - ciclo, TimeSpan.FromSeconds(7)) { RepeatBehavior = RepeatBehavior.Forever }, 30)); }
+    public void Quieta() { if (!anda) return; anda = false; double x = corre.X; corre.BeginAnimation(TranslateTransform.XProperty, null); corre.X = x % ciclo; }
     protected override void OnRender(DrawingContext d) {
-        double w = ActualWidth, h = ActualHeight, m = h / 2; if (w < 10) return; d.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
-        if (T.Mod) { Moderna(d, w, h, m); d.Pop(); return; }
-        var raya = new Pen(T.Linea, 1); for (int i = 0; i <= 8; i++) { double x = Math.Round(w * i / 8) + 0.5; d.DrawLine(raya, new Point(x, 0), new Point(x, h)); } d.DrawLine(raya, new Point(0, Math.Round(m) + 0.5), new Point(w, Math.Round(m) + 0.5));
+        double w = ActualWidth, h = ActualHeight, m = h / 2; if (w < 10) return;
+        if (T.Mod) { var cruz = new Pen(T.Tenue, 1); d.PushOpacity(0.55); for (int i = 1; i < 8; i++) for (int j = 1; j < 4; j += 2) { double x = Math.Round(w * i / 8) + 0.5, y = Math.Round(h * j / 4) + 0.5; d.DrawLine(cruz, new Point(x - 2, y), new Point(x + 2, y)); d.DrawLine(cruz, new Point(x, y - 2), new Point(x, y + 2)); } d.Pop(); }
+        else { var raya = new Pen(T.Linea, 1); for (int i = 0; i <= 8; i++) { double x = Math.Round(w * i / 8) + 0.5; d.DrawLine(raya, new Point(x, 0), new Point(x, h)); } d.DrawLine(raya, new Point(0, Math.Round(m) + 0.5), new Point(w, Math.Round(m) + 0.5)); }
+        if (rehacer || w != ancho || h != alto) {
+            bool iba = anda; Quieta(); rehacer = false; ancho = w; alto = h; double antes = ciclo; ciclo = w / (T.Mod ? 2 : 2.5); if (antes > 0) corre.X *= ciclo / antes; double largo = Math.Ceiling(w + ciclo * 2);
+            tira.Children.Clear(); tira.Children.Add(new ImageDrawing(Mov.Copia(largo, h, k => Lineas(k, largo, h, m)), new Rect(-ciclo, 0, largo, h))); if (iba) Anda(); }
+        d.DrawDrawing(tira); }
+    void Lineas(DrawingContext d, double w, double h, double m) {  // en el moderno cada servicio es un haz: su linea con brillo y sus ecos finos, que la siguen
         for (int i = 0; i < nota.Length; i++) {
-            double n = nota[i]; bool roto = n <= 0; if (double.IsNaN(n)) continue; double giro = (100 - n) / 100 * Math.PI * (i % 2 == 0 ? 1 : -1) * (1 + i * 0.15); var g = new StreamGeometry();
-            using (var c = g.Open()) for (double x = 0; x <= w + 3; x += 3) {
-                double u = x / w * Math.PI * 5, y = roto ? Math.Sin(u * 3.7 + i * 2 + fase * 2) * Math.Sin(u * 1.3 + i) * m * 0.92 : Math.Sin(u + fase + giro) * m * 0.7; if (x == 0) c.BeginFigure(new Point(x, m - y), false, false); else c.LineTo(new Point(x, m - y), true, true); }
-            g.Freeze(); var p = new Pen(roto ? T.Rojo : Tonos[i % Tonos.Length], roto ? 1.8 : 1.4); d.PushOpacity(roto ? 1 : 0.85); d.DrawGeometry(null, p, g); d.Pop(); }
-        d.Pop(); }
-    void Moderna(DrawingContext d, double w, double h, double m) {  // cada servicio es un haz: su linea con brillo y sus ecos finos, que la siguen
-        var cruz = new Pen(T.Tenue, 1); for (int i = 1; i < 8; i++) for (int j = 1; j < 4; j += 2) { double x = Math.Round(w * i / 8) + 0.5, y = Math.Round(h * j / 4) + 0.5; d.PushOpacity(0.55); d.DrawLine(cruz, new Point(x - 2, y), new Point(x + 2, y)); d.DrawLine(cruz, new Point(x, y - 2), new Point(x, y + 2)); d.Pop(); }
-        for (int i = 0; i < nota.Length; i++) {
-            double n = nota[i]; bool roto = n <= 0; if (double.IsNaN(n)) continue; double giro = (100 - n) / 100 * Math.PI * (i % 2 == 0 ? 1 : -1) * (1 + i * 0.15); var b = roto ? T.Rojo : Modernos[i % Modernos.Length];
-            for (int e = roto ? 0 : nota.Length <= 3 ? 6 : 2; e >= 0; e--) {
+            double n = nota[i]; bool roto = n <= 0; if (double.IsNaN(n)) continue; double giro = (100 - n) / 100 * Math.PI * (i % 2 == 0 ? 1 : -1) * (1 + i * 0.15); var b = roto ? T.Rojo : T.Mod ? Modernos[i % Modernos.Length] : Tonos[i % Tonos.Length];
+            for (int e = roto || !T.Mod ? 0 : nota.Length <= 3 ? 6 : 2; e >= 0; e--) {
                 var g = new StreamGeometry(); double lado = e * 0.13 * (i % 2 == 0 ? 1 : -1);
-                using (var c = g.Open()) for (double x = 0; x <= w + 3; x += 3) { double u = x / w * Math.PI * 4 + lado, y = roto ? Math.Sin(u * 3.7 + i * 2 + fase * 2) * Math.Sin(u * 1.3 + i) * m * 0.86 : Math.Sin(u + fase + giro) * m * 0.72; if (x == 0) c.BeginFigure(new Point(x, m - y), false, false); else c.LineTo(new Point(x, m - y), true, true); }
-                g.Freeze(); if (e == 0) Dib.Luz(d, b, new Pen(b, roto ? 1.7 : 1.3), g, 2.4); else { d.PushOpacity(0.5 - e * 0.06); d.DrawGeometry(null, new Pen(b, 0.8), g); d.Pop(); } } } }
+                using (var c = g.Open()) for (double x = 0; x <= w + 2; x += 2) { double u = x / ciclo * Math.PI * 2 + lado, y = roto ? Math.Sin(u * 4 + i * 2) * Math.Sin(u + i) * m * 0.88 : Math.Sin(u + giro) * m * 0.71; if (x == 0) c.BeginFigure(new Point(x, m - y), false, false); else c.LineTo(new Point(x, m - y), true, true); }  // la rota tambien repite cada ciclo, para que no se note el empalme
+                g.Freeze(); if (!T.Mod) { d.PushOpacity(roto ? 1 : 0.85); d.DrawGeometry(null, new Pen(b, roto ? 1.8 : 1.4), g); d.Pop(); } else if (e == 0) Dib.Luz(d, b, new Pen(b, roto ? 1.7 : 1.3), g, 2.4); else { d.PushOpacity(0.5 - e * 0.06); d.DrawGeometry(null, new Pen(b, 0.8), g); d.Pop(); } } } }
+}
+
+static class Mov {  // piezas para mover cosas con poco gasto
+    public static bool Siempre;  // solo para medir en las pruebas
+    public static DoubleAnimation Ritmo(DoubleAnimation a, int cuadros) { Timeline.SetDesiredFrameRate(a, cuadros); return a; }
+    public static DoubleAnimation Funde(double a) { return Ritmo(new DoubleAnimation(a, TimeSpan.FromMilliseconds(850)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }, 24); }  // un parpadeo por segundo, sin saltos
+    public static System.Windows.Media.Imaging.BitmapSource Copia(double w, double h, Action<DrawingContext> pinta) {  // guarda un dibujo como imagen, a la medida exacta de la pantalla
+        double k = App.Escala * (App.Captura ? 2 : 1); var v = new DrawingVisual(); using (var d = v.RenderOpen()) pinta(d); var b = new System.Windows.Media.Imaging.RenderTargetBitmap(Math.Max(1, (int)Math.Round(w * k)), Math.Max(1, (int)Math.Round(h * k)), 96 * k, 96 * k, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b; }
+    public static bool SeVe(FrameworkElement e) {  // falso si otra ventana lo tapa por completo: entonces no vale la pena moverlo
+        if (Siempre) return true; if (!e.IsVisible || e.ActualWidth < 1) return false; var f = System.Windows.PresentationSource.FromVisual(e) as System.Windows.Interop.HwndSource; if (f == null) return false; double w = e.ActualWidth, h = e.ActualHeight;
+        foreach (double x in new[] { 0.04, 0.35, 0.65, 0.96 }) foreach (double y in new[] { 0.15, 0.85 }) { var p = e.PointToScreen(new Point(w * x, h * y)); if (W32.WindowFromPoint(new PT { X = (int)p.X, Y = (int)p.Y }) == f.Handle) return true; } return false; }
 }
 
 class Sincronia : StackPanel {  // el indice de sincronizacion de un widget; solo existe con el tema Evangelion
@@ -82,16 +95,21 @@ class Sincronia : StackPanel {  // el indice de sincronizacion de un widget; sol
         o.Pon(ondas); k.Text = "同調率" + (double.IsNaN(ms) ? "" : "  ·  responde en " + Math.Round(ms) + " ms"); if (double.IsNaN(p)) { n.Text = "--.- %"; n.Foreground = T.Suave; return; }
          n.Text = p.ToString("0.0", CultureInfo.InvariantCulture) + " %"; n.Foreground = falla ? T.Rojo : p < 80 ? T.Ambar : T.Verde; }
     public void Avanza() { o.Avanza(); }
+    public void Quieta() { o.Quieta(); }
 }
 
 class Alarma : FrameworkElement {  // hexagonos de emergencia con el motivo en el centro; se acomoda al alto que le den
     string motivo = "", nombre = ""; bool fase; static readonly Brush Negro = T.B("#0A0002"), Rojo = T.B("#FF2A1C"), Medio = T.B("#B3140C"), Bajo = T.B("#4A0906");
-    public void Pon(string t, string n) { if (motivo == t && nombre == n) return; motivo = t; nombre = n; InvalidateVisual(); }
-    public void Parpadea() { fase = !fase; InvalidateVisual(); }
+    readonly DrawingGroup otra = new DrawingGroup { Opacity = 0 }; ImageSource una; double ancho, alto; bool rehacer;  // dos dibujos guardados; el segundo aparece y desaparece encima del primero
+    public void Pon(string t, string n) { if (motivo == t && nombre == n) return; motivo = t; nombre = n; rehacer = true; InvalidateVisual(); }
+    public void Parpadea() { fase = !fase; if (App.Captura || Mov.SeVe(this)) otra.BeginAnimation(DrawingGroup.OpacityProperty, Mov.Funde(fase ? 1 : 0)); }
     protected override void OnRender(DrawingContext d) {
         double w = ActualWidth, h = ActualHeight, z = w / 286; if (w < 10 || h < 20 * z) return;  // aun sin medir
+        if (rehacer || una == null || w != ancho || h != alto) { rehacer = false; ancho = w; alto = h; una = Mov.Copia(w, h, k => Dibuja(k, w, h, z, false)); otra.Children.Clear(); otra.Children.Add(new ImageDrawing(Mov.Copia(w, h, k => Dibuja(k, w, h, z, true)), new Rect(0, 0, w, h))); }
+        d.DrawImage(una, new Rect(0, 0, w, h)); d.DrawDrawing(otra); }
+    void Dibuja(DrawingContext d, double w, double h, double z, bool fase) {
         d.PushClip(new RectangleGeometry(new Rect(0, 0, w, h))); d.DrawRectangle(Negro, null, new Rect(0, 0, w, h));
-        if (T.Mod) { Moderna(d, w, h, z); d.Pop(); return; }
+        if (T.Mod) { Moderna(d, w, h, z, fase); d.Pop(); return; }
         double r = 25 * z, a = r * 0.866; var hex = Dib.Poli(r, 0, r / 2, a, -r / 2, a, -r, 0, -r / 2, -a, r / 2, -a); var sube = Dib.Poli(-5 * z, -7 * z, 5 * z, -7 * z, 0, -15 * z); var baja = Dib.Poli(-5 * z, 7 * z, 5 * z, 7 * z, 0, 15 * z); var borde = new Pen(Negro, 1.6 * z); var t = Dib.Letras("EMERGENCIA", 7.6 * z, Negro);
         for (int c = 0; c * r * 1.5 < w + r; c++) for (int f = 0; f * a * 2 < h + 2 * a; f++) {
             int q = (c * 7 + f * 5) % 6; var b = q == 0 ? Bajo : (q % 2 == 0) == fase ? Rojo : Medio; d.PushTransform(new TranslateTransform(c * r * 1.5, f * a * 2 + (c % 2 == 0 ? 0 : a))); d.DrawGeometry(b, borde, hex); if (q != 0) { d.DrawGeometry(Negro, null, sube); d.DrawGeometry(Negro, null, baja); d.DrawText(t, new Point(-t.Width / 2, -t.Height / 2)); } d.Pop(); }
@@ -103,7 +121,7 @@ class Alarma : FrameworkElement {  // hexagonos de emergencia con el motivo en e
         if (alto) { double yk = h / 2 - (k.Height + m.Height) / 2; d.DrawText(k, new Point((w - arriba) / 2, yk)); d.DrawText(n, new Point((w - arriba) / 2 + k.Width + 8 * z, yk + (k.Height - n.Height) / 2)); d.DrawText(m, new Point((w - m.Width) / 2, yk + k.Height)); }
         else { d.DrawText(k, new Point(x + 10 * z, (h - k.Height) / 2)); d.DrawText(m, new Point(x + 18 * z + k.Width, (h - m.Height) / 2)); }
         d.Pop(); }
-    void Moderna(DrawingContext d, double w, double h, double z) {  // paneles de cristal rojo con el contorno encendido
+    void Moderna(DrawingContext d, double w, double h, double z, bool fase) {  // paneles de cristal rojo con el contorno encendido
         var fondo = T.B("#120807"); d.DrawRectangle(fondo, null, new Rect(0, 0, w, h)); double r = 27 * z, a = r * 0.866, k0 = 0.95; var hex = Dib.Poli(r * k0, 0, r / 2 * k0, a * k0, -r / 2 * k0, a * k0, -r * k0, 0, -r / 2 * k0, -a * k0, r / 2 * k0, -a * k0);
         var sube = Dib.Poli(-5 * z, -8 * z, 5 * z, -8 * z, 0, -16 * z); var baja = Dib.Poli(-5 * z, 8 * z, 5 * z, 8 * z, 0, 16 * z); var linea = new Pen(T.Rojo, 0.9 * z); var t = Dib.Letras("EMERGENCIA", 7 * z, T.Rojo); var tl = Dib.Letras("EMERGENCIA", 7 * z, Brushes.White); var vidrio = T.B("#3A1711"); var vivo = T.B("#8F2413");
         for (int c = 0; c * r * 1.5 < w + r; c++) for (int f = 0; f * a * 2 < h + 2 * a; f++) {

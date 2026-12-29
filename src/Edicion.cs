@@ -6,7 +6,7 @@ static class Edicion {
     public static readonly Func<Modulo>[] Widgets = { () => new Accesos(), () => new Cronometro(), () => new Sinapsis(), () => new Notificaciones() };
     public static readonly string[][] Orden = { new[] { "accesos" }, new[] { "cronometro", "sinapsis", "notificaciones" } };
     public const string Fijo = null;  // nombre de un widget hecho a la medida que tambien acepte conexiones
-    public static readonly string Version = "1.2.0", Repo = "dimitricu/widgets-escritorio";  // de donde salen las versiones nuevas; null: no busca
+    public static readonly string Version = "1.3.0", Repo = "dimitricu/widgets-escritorio";  // de donde salen las versiones nuevas; null: no busca
     public const string Carpetas = null;  // ruta de otro explorador de archivos para el icono de Drive; null: el de Windows
     public static List<Conexion> Fabrica() { return new List<Conexion>(); }
 }

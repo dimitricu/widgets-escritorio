@@ -16,6 +16,7 @@ abstract class Modulo {  // un widget: heredar de aqui, llenar Construir y anota
     public virtual Sincronia Ondas { get { return null; } }  // las ondas se pliegan si la columna se queda sin espacio
     public bool EnAlarma { get { return motivo != null; } }
     public virtual bool Mostrar { get { return true; } }
+    public virtual void Quieto() { if (Ondas != null) Ondas.Quieta(); }  // con algo a pantalla completa se detiene lo que se mueve
     public virtual bool Abajo { get { return false; } }  // al final de su columna, se pega al borde de abajo
     public bool Contraido { get { return App.A.Contraidos.Contains(Id); } }
 
@@ -110,7 +111,7 @@ static class App {
     static void Late() {
         cuenta++; if (!Captura && icono.cb != 0) Seguro("actualizar", Actualizar.Tic); var p = Pantalla(); if (cuenta % 2 == 0) Pausa = W32.PantallaCompleta(p.Todo) && !Captura;
         if (cuenta % 5 == 0 && (p.Util.L != utilAntes.L || p.Util.T != utilAntes.T || p.Util.R != utilAntes.R || p.Util.B != utilAntes.B)) Pide();
-        if (Pausa) return;  // con un juego o video encima no se redibuja nada
+        if (Pausa) { foreach (var m in Mods) if (m.Vivo) m.Quieto(); return; }  // con un juego o video encima no se redibuja nada
         foreach (var m in Mods) if (m.Vivo) { Seguro(m.Id, m.Tic); m.Parpadea(); if (m.Mostrar != m.V.IsVisible) { if (m.Mostrar) m.V.Show(); else m.V.Hide(); Pide(); } } }
 
     // ---- Acomodo ----

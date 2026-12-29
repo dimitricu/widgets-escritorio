@@ -6,7 +6,7 @@ class Cronometro : Modulo {
     Digitos dig; TextBlock rotulo; Border b1, b2, inicia; Grid minutos; readonly TextBlock[] luz = new TextBlock[3]; readonly DispatcherTimer rapido, fin; bool leido;
     public Cronometro() {
         Id = "cronometro"; Nombre = "Cronómetro"; Kanji = "活動限界";
-        rapido = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) }; rapido.Tick += (s, e) => { if (App.Pausa || Contraido || !Vivo) rapido.Stop(); else App.Seguro(Id, Pinta); };
+        rapido = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) }; rapido.Tick += (s, e) => { if (App.Pausa || Contraido || !Vivo) rapido.Stop(); else App.Seguro(Id, Pinta); };
         fin = new DispatcherTimer(); fin.Tick += (s, e) => App.Seguro(Id, Pinta); }
     protected override UIElement Logo() { return T.Ico(0xE916, 16, T.Acento); }
     double Van { get { return junto + (corre ? Math.Max(0, (DateTime.UtcNow - desde).TotalSeconds) : 0); } }
